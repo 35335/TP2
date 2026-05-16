@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager — Colaboradores</title>
+  <link rel="stylesheet" href="/shared.css" />
+</head>
+<body>
+<div class="app">
+ 
+  <aside class="sidebar" id="sidebar"></aside>
+ 
+  <main class="main">
+    <div class="topbar">
+      <span class="topbar-title">Colaboradores</span>
+      <span class="topbar-badge">⚡ API: localhost:3000</span>
+    </div>
+ 
+    <div class="content">
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h2>Colaboradores</h2>
+            <p>Recursos disponíveis no projeto</p>
+          </div>
+          <button class="btn btn-primary" onclick="abrirModalNovo()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Novo Colaborador
+          </button>
+        </div>
+ 
+        <div class="table-wrap">
+          <div id="colaboradores-body">
+            <div class="loading"><div class="spinner"></div><br>A carregar colaboradores...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+ 
+<!-- Modal: Novo/Editar Colaborador -->
+<div class="modal-overlay" id="modal-novo-colaborador">
+  <div class="modal" style="width:400px">
+    <div class="modal-head">
+      <h3 id="modal-colab-titulo">Novo Colaborador</h3>
+      <button class="modal-close" onclick="fecharModal()">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Primeiro Nome</label>
+        <input type="text" id="c-primeiro" placeholder="Ana" />
+      </div>
+      <div class="form-group">
+        <label>Último Nome</label>
+        <input type="text" id="c-ultimo" placeholder="Martins" />
+      </div>
+      <div class="form-group full">
+        <label>Sigla</label>
+        <input type="text" id="c-sigla" placeholder="AM" maxlength="5" style="text-transform:uppercase" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarColaborador()">Guardar</button>
+    </div>
+  </div>
+</div>
+ 
+<div id="toast"></div>
+ 
+<script src="/shared.js"></script>
+<script>
+  let editColabId = null;
+ 
+  async function carregarColaboradores() {
+    document.getElementById('colaboradores-body').innerHTML = '<div class="loading"><div class="spinner"></div><br>A carregar...</div>';
+    try {
+      const res = await fetch(`${API}/colaboradores`);
+      const { data: cols } = await res.json();
+      if (!cols.length) {
+        document.getElementById('colaboradores-body').innerHTML = '<div class="empty"><div class="empty-icon">👥</div><p>Nenhum colaborador encontrado</p></div>';
+        return;
+      }
+      document.getElementById('colaboradores-body').innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>Primeiro Nome</th><th>Último Nome</th><th>Sigla</th><th>Ações</th></tr></thead>
+          <tbody>
+            ${cols.map((c, i) => `
+              <tr>
+                <td class="id-cell">#${String(i+1).padStart(2,'0')}</td>
+                <td>${c.primeiroNome}</td>
+                <td>${c.ultimoNome}</td>
+                <td><span class="badge badge-concluido">${c.sigla}</span></td>
+                <td>
+                  <div class="actions">
+                    <button class="btn-icon" title="Editar" onclick="editarColaborador('${c._id}')">✎</button>
+                    <button class="btn btn-danger btn-sm" onclick="eliminarColaborador('${c._id}')">✕</button>
+                  </div>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    } catch(e) {
+      document.getElementById('colaboradores-body').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><p>Erro ao conectar à API.</p></div>';
+    }
+  }
+ 
+  function abrirModalNovo() {
+    editColabId = null;
+    ['c-primeiro','c-ultimo','c-sigla'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('modal-colab-titulo').textContent = 'Novo Colaborador';
+    openModal('novo-colaborador');
+  }
+ 
+  function fecharModal() {
+    closeModal('novo-colaborador');
+    editColabId = null;
+  }
+ 
+  async function editarColaborador(id) {
+    try {
+      const res = await fetch(`${API}/colaboradores/${id}`);
+      const { data: c } = await res.json();
+      editColabId = id;
+      document.getElementById('c-primeiro').value = c.primeiroNome;
+      document.getElementById('c-ultimo').value = c.ultimoNome;
+      document.getElementById('c-sigla').value = c.sigla;
+      document.getElementById('modal-colab-titulo').textContent = 'Editar Colaborador';
+      openModal('novo-colaborador');
+    } catch(e) { toast('Erro ao carregar colaborador', 'error'); }
+  }
+ 
+  async function guardarColaborador() {
+    const body = {
+      primeiroNome: document.getElementById('c-primeiro').value.trim(),
+      ultimoNome: document.getElementById('c-ultimo').value.trim(),
+      sigla: document.getElementById('c-sigla').value.trim().toUpperCase()
+    };
+    if (!body.primeiroNome || !body.ultimoNome || !body.sigla) return toast('Preencha todos os campos', 'error');
+    try {
+      const url = editColabId ? `${API}/colaboradores/${editColabId}` : `${API}/colaboradores`;
+      const method = editColabId ? 'PUT' : 'POST';
+      const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const json = await res.json();
+      if (!json.success) return toast(json.message, 'error');
+      toast(editColabId ? 'Colaborador atualizado!' : 'Colaborador criado!');
+      fecharModal();
+      carregarColaboradores();
+    } catch(e) { toast('Erro ao guardar', 'error'); }
+  }
+ 
+  async function eliminarColaborador(id) {
+    if (!confirm('Eliminar este colaborador?')) return;
+    try {
+      await fetch(`${API}/colaboradores/${id}`, { method: 'DELETE' });
+      toast('Colaborador eliminado');
+      carregarColaboradores();
+    } catch(e) { toast('Erro ao eliminar', 'error'); }
+  }
+ 
+  document.addEventListener('DOMContentLoaded', carregarColaboradores);
+</script>
+</body>
+</html>

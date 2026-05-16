@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager — Tarefas</title>
+  <link rel="stylesheet" href="/shared.css" />
+</head>
+<body>
+<div class="app">
+ 
+  <aside class="sidebar" id="sidebar"></aside>
+ 
+  <main class="main">
+    <div class="topbar">
+      <span class="topbar-title">Tarefas</span>
+      <span class="topbar-badge">⚡ API: localhost:3000</span>
+    </div>
+ 
+    <div class="content">
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h2>Tarefas</h2>
+            <p>Gestão e acompanhamento das tarefas</p>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('nova-tarefa')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Nova Tarefa
+          </button>
+        </div>
+ 
+        <div class="stats-grid">
+          <div class="stat-card green"><div class="stat-label">Total</div><div class="stat-value" id="s-total">—</div></div>
+          <div class="stat-card yellow"><div class="stat-label">Em Curso</div><div class="stat-value" id="s-curso">—</div></div>
+          <div class="stat-card orange"><div class="stat-label">Concluídas</div><div class="stat-value" id="s-concluido">—</div></div>
+          <div class="stat-card red"><div class="stat-label">Atrasadas</div><div class="stat-value" id="s-atrasado">—</div></div>
+        </div>
+ 
+        <div class="search-bar">
+          <label>Filtrar:</label>
+          <select id="filter-estado" onchange="carregarTarefas()">
+            <option value="">Todos os estados</option>
+            <option value="Pendente">Pendente</option>
+            <option value="Em curso">Em curso</option>
+            <option value="Concluido">Concluído</option>
+          </select>
+          <select id="filter-status" onchange="carregarTarefas()">
+            <option value="">Todos os status</option>
+            <option value="Atrasado">Atrasado</option>
+            <option value="No prazo">No prazo</option>
+            <option value="Com atraso">Com atraso</option>
+          </select>
+          <label>Data conclusão:</label>
+          <input type="date" id="filter-data" onchange="carregarTarefas()" />
+          <label>
+            <input type="checkbox" id="filter-aberto" onchange="carregarTarefas()" />
+            Em aberto
+          </label>
+          <button class="btn btn-secondary btn-sm" onclick="limparFiltros()">Limpar</button>
+        </div>
+ 
+        <div class="table-wrap">
+          <div class="table-header"><h2>Lista de Tarefas</h2></div>
+          <div id="tarefas-body">
+            <div class="loading"><div class="spinner"></div><br>A carregar tarefas...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+ 
+<!-- Modal: Nova/Editar Tarefa -->
+<div class="modal-overlay" id="modal-nova-tarefa">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-tarefa-titulo">Nova Tarefa</h3>
+      <button class="modal-close" onclick="closeModal('nova-tarefa')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Título da Tarefa</label>
+        <input type="text" id="f-titulo" placeholder="Ex: Fazer Back-up servidor" />
+      </div>
+      <div class="form-group">
+        <label>Estado</label>
+        <select id="f-estado">
+          <option value="Pendente">Pendente</option>
+          <option value="Em curso">Em curso</option>
+          <option value="Concluido">Concluído</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Data de Previsão</label>
+        <input type="date" id="f-previsao" />
+      </div>
+      <div class="form-group">
+        <label>Data de Conclusão</label>
+        <input type="date" id="f-conclusao" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('nova-tarefa')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarTarefa()">Guardar</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- Modal: Alterar Estado -->
+<div class="modal-overlay" id="modal-estado">
+  <div class="modal" style="width:360px">
+    <div class="modal-head">
+      <h3>Alterar Estado</h3>
+      <button class="modal-close" onclick="closeModal('estado')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Novo Estado</label>
+      <select id="f-novo-estado">
+        <option value="Pendente">Pendente</option>
+        <option value="Em curso">Em curso</option>
+        <option value="Concluido">Concluído</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('estado')">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmarEstado()">Confirmar</button>
+    </div>
+  </div>
+</div>
+ 
+<div id="toast"></div>
+ 
+<script src="/shared.js"></script>
+<script>
+  let editId = null;
+  let editEstadoId = null;
+ 
+  async function carregarTarefas() {
+    const estado = document.getElementById('filter-estado').value;
+    const status = document.getElementById('filter-status').value;
+    const data = document.getElementById('filter-data').value;
+    const aberto = document.getElementById('filter-aberto').checked;
+ 
+    let url = `${API}/tarefas?`;
+    if (estado) url += `estado=${encodeURIComponent(estado)}&`;
+    if (status) url += `status=${encodeURIComponent(status)}&`;
+    if (data) url += `dataConlusao=${data}&`;
+    if (aberto) url += `emAberto=true&`;
+ 
+    document.getElementById('tarefas-body').innerHTML = '<div class="loading"><div class="spinner"></div><br>A carregar...</div>';
+    try {
+      const res = await fetch(url);
+      const { data: tarefas, total } = await res.json();
+ 
+      const curso = tarefas.filter(t => t.estado === 'Em curso').length;
+      const concluido = tarefas.filter(t => t.estado === 'Concluido').length;
+      const atrasado = tarefas.filter(t => t.status === 'Atrasado').length;
+      document.getElementById('s-total').textContent = total;
+      document.getElementById('s-curso').textContent = curso;
+      document.getElementById('s-concluido').textContent = concluido;
+      document.getElementById('s-atrasado').textContent = atrasado;
+ 
+      if (!tarefas.length) {
+        document.getElementById('tarefas-body').innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>Nenhuma tarefa encontrada</p></div>';
+        return;
+      }
+      document.getElementById('tarefas-body').innerHTML = `
+        <table>
+          <thead><tr>
+            <th>ID</th><th>Tarefa</th><th>Estado</th><th>Data Conclusão</th><th>Previsão</th><th>Status</th><th>Ações</th>
+          </tr></thead>
+          <tbody>
+            ${tarefas.map((t, i) => `
+              <tr>
+                <td class="id-cell">#${String(i+1).padStart(2,'0')}</td>
+                <td>${t.titulo}</td>
+                <td>${badgeEstado(t.estado)}</td>
+                <td>${fmtData(t.dataConlusao)}</td>
+                <td>${fmtData(t.previsao)}</td>
+                <td>${badgeStatus(t.status)}</td>
+                <td>
+                  <div class="actions">
+                    <button class="btn-icon" title="Alterar estado" onclick="abrirModalEstado('${t._id}','${t.estado}')">⇄</button>
+                    <button class="btn-icon" title="Editar" onclick="editarTarefa('${t._id}')">✎</button>
+                    <button class="btn btn-danger btn-sm" onclick="eliminarTarefa('${t._id}')">✕</button>
+                  </div>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    } catch(e) {
+      document.getElementById('tarefas-body').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><p>Erro ao conectar à API. Verifique se o backend está a correr.</p></div>';
+    }
+  }
+ 
+  function limparFiltros() {
+    document.getElementById('filter-estado').value = '';
+    document.getElementById('filter-status').value = '';
+    document.getElementById('filter-data').value = '';
+    document.getElementById('filter-aberto').checked = false;
+    carregarTarefas();
+  }
+ 
+  function limparFormTarefa() {
+    ['f-titulo','f-previsao','f-conclusao'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-estado').value = 'Pendente';
+    document.getElementById('modal-tarefa-titulo').textContent = 'Nova Tarefa';
+    editId = null;
+  }
+ 
+  async function editarTarefa(id) {
+    try {
+      const res = await fetch(`${API}/tarefas/${id}`);
+      const { data: t } = await res.json();
+      editId = id;
+      document.getElementById('f-titulo').value = t.titulo;
+      document.getElementById('f-estado').value = t.estado;
+      document.getElementById('f-previsao').value = t.previsao ? t.previsao.split('T')[0] : '';
+      document.getElementById('f-conclusao').value = t.dataConlusao ? t.dataConlusao.split('T')[0] : '';
+      document.getElementById('modal-tarefa-titulo').textContent = 'Editar Tarefa';
+      openModal('nova-tarefa');
+    } catch(e) { toast('Erro ao carregar tarefa', 'error'); }
+  }
+ 
+  async function guardarTarefa() {
+    const body = {
+      titulo: document.getElementById('f-titulo').value.trim(),
+      estado: document.getElementById('f-estado').value,
+      previsao: document.getElementById('f-previsao').value,
+      dataConlusao: document.getElementById('f-conclusao').value || null
+    };
+    if (!body.titulo || !body.previsao) return toast('Preencha título e previsão', 'error');
+    try {
+      const url = editId ? `${API}/tarefas/${editId}` : `${API}/tarefas`;
+      const method = editId ? 'PUT' : 'POST';
+      const res = await fetch(url, { method, headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const json = await res.json();
+      if (!json.success) return toast(json.message, 'error');
+      toast(editId ? 'Tarefa atualizada!' : 'Tarefa criada!');
+      closeModal('nova-tarefa');
+      limparFormTarefa();
+      carregarTarefas();
+    } catch(e) { toast('Erro ao guardar tarefa', 'error'); }
+  }
+ 
+  function abrirModalEstado(id, estadoAtual) {
+    editEstadoId = id;
+    document.getElementById('f-novo-estado').value = estadoAtual;
+    openModal('estado');
+  }
+ 
+  async function confirmarEstado() {
+    const estado = document.getElementById('f-novo-estado').value;
+    try {
+      const res = await fetch(`${API}/tarefas/${editEstadoId}/estado`, {
+        method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ estado })
+      });
+      const json = await res.json();
+      if (!json.success) return toast(json.message, 'error');
+      toast('Estado atualizado!');
+      closeModal('estado');
+      carregarTarefas();
+    } catch(e) { toast('Erro ao atualizar estado', 'error'); }
+  }
+ 
+  async function eliminarTarefa(id) {
+    if (!confirm('Eliminar esta tarefa?')) return;
+    try {
+      await fetch(`${API}/tarefas/${id}`, { method: 'DELETE' });
+      toast('Tarefa eliminada');
+      carregarTarefas();
+    } catch(e) { toast('Erro ao eliminar', 'error'); }
+  }
+ 
+  document.addEventListener('DOMContentLoaded', carregarTarefas);
+</script>
+</body>
+</html>

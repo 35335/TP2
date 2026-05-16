@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relatório — Trabalho Prático 2 · Task Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1a1f2e;
+      --muted: #5c6478;
+      --accent: #0d6e5c;
+      --accent-light: #e8f5f1;
+      --border: #dde3ec;
+      --paper: #ffffff;
+      --bg: #f4f6f9;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    @page {
+      size: A4;
+      margin: 22mm 20mm 24mm 20mm;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.65;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    .document {
+      max-width: 210mm;
+      margin: 0 auto;
+      background: var(--paper);
+      box-shadow: 0 4px 40px rgba(0,0,0,0.08);
+    }
+
+    /* ── CAPA ── */
+    .cover {
+      min-height: 297mm;
+      padding: 48mm 28mm 32mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(160deg, #0d1f1a 0%, #1a3d34 45%, #0d6e5c 100%);
+      color: #fff;
+      page-break-after: always;
+    }
+    .cover-top { opacity: 0.85; font-size: 9pt; letter-spacing: 2px; text-transform: uppercase; }
+    .cover-main { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 20mm 0; }
+    .cover-main h1 {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 2.4rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 16px;
+      letter-spacing: -0.5px;
+    }
+    .cover-main .subtitle {
+      font-size: 1.05rem;
+      opacity: 0.9;
+      max-width: 420px;
+      line-height: 1.5;
+    }
+    .cover-meta {
+      border-top: 1px solid rgba(255,255,255,0.25);
+      padding-top: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      font-size: 9.5pt;
+    }
+    .cover-meta dt { opacity: 0.65; font-size: 8pt; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .cover-meta dd { font-weight: 600; }
+
+    /* ── CONTEÚDO ── */
+    .content { padding: 28mm 24mm; }
+
+    .toc {
+      page-break-after: always;
+      margin-bottom: 40px;
+    }
+    .toc h2 {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.4rem;
+      color: var(--accent);
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--accent);
+    }
+    .toc ol { list-style: none; counter-reset: toc; }
+    .toc li {
+      counter-increment: toc;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 8px 0;
+      border-bottom: 1px dotted var(--border);
+      font-size: 10pt;
+    }
+    .toc li::before { content: counter(toc) ". "; color: var(--accent); font-weight: 600; min-width: 24px; }
+    .toc .page-ref { color: var(--muted); font-size: 9pt; }
+
+    section { margin-bottom: 32px; page-break-inside: avoid; }
+    section h2 {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.25rem;
+      color: var(--accent);
+      margin-bottom: 14px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    section h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 18px 0 8px;
+    }
+    p { margin-bottom: 12px; text-align: justify; }
+    p:last-child { margin-bottom: 0; }
+
+    ul, ol { margin: 8px 0 14px 20px; }
+    li { margin-bottom: 5px; }
+
+    .highlight-box {
+      background: var(--accent-light);
+      border-left: 4px solid var(--accent);
+      padding: 14px 18px;
+      border-radius: 0 8px 8px 0;
+      margin: 16px 0;
+      font-size: 10pt;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 9.5pt;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+    }
+    th {
+      background: #f0f4f8;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    tr:nth-child(even) td { background: #fafbfc; }
+
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .tech-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+    }
+    .tech-card strong { display: block; color: var(--accent); font-size: 0.85rem; margin-bottom: 4px; }
+    .tech-card span { font-size: 8.5pt; color: var(--muted); }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 16px 0;
+      font-size: 9pt;
+    }
+    .flow-step {
+      background: var(--accent-light);
+      border: 1px solid rgba(13,110,92,0.2);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+    .flow-arrow { color: var(--accent); font-weight: 700; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 8.5pt;
+      font-weight: 600;
+    }
+    .badge-red { background: #fde8ea; color: #c0392b; }
+    .badge-green { background: #e8f5f1; color: #0d6e5c; }
+    .badge-orange { background: #fff3e6; color: #d35400; }
+
+    .schema {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 8.5pt;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin: 14px 0;
+      line-height: 1.8;
+    }
+
+    .screenshot-placeholder {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 9pt;
+      margin: 12px 0;
+      background: #fafbfc;
+    }
+
+    .footer-note {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 8.5pt;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media print {
+      body { background: white; }
+      .document { box-shadow: none; max-width: 100%; }
+      .no-print { display: none; }
+      section { page-break-inside: auto; }
+      .cover { min-height: 100vh; }
+    }
+
+    .print-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 10pt;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(13,110,92,0.35);
+      z-index: 100;
+    }
+    .print-btn:hover { background: #0a5a4b; }
+  </style>
+</head>
+<body>
+
+<button class="print-btn no-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+
+<div class="document">
+
+  <!-- CAPA -->
+  <header class="cover">
+    <div class="cover-top">IPCA · Programação Web II</div>
+    <div class="cover-main">
+      <h1>Relatório do Trabalho Prático 2</h1>
+      <p class="subtitle">Sistema de gestão de tarefas e colaboradores — Task Manager com API REST, MongoDB e interface web.</p>
+    </div>
+    <dl class="cover-meta">
+      <div>
+        <dt>Autor</dt>
+        <dd>Tomás Silva</dd>
+      </div>
+      <div>
+        <dt>Número</dt>
+        <dd>35335</dd>
+      </div>
+      <div>
+        <dt>Unidade Curricular</dt>
+        <dd>Programação Web II</dd>
+      </div>
+      <div>
+        <dt>Data</dt>
+        <dd>Maio de 2026</dd>
+      </div>
+    </dl>
+  </header>
+
+  <main class="content">
+
+    <!-- ÍNDICE -->
+    <nav class="toc">
+      <h2>Conteúdo</h2>
+      <ol>
+        <li><span>Introdução</span><span class="page-ref">3</span></li>
+        <li><span>Objetivos do Sistema</span><span class="page-ref">3</span></li>
+        <li><span>Arquitetura Geral</span><span class="page-ref">4</span></li>
+        <li><span>Estrutura da Base de Dados</span><span class="page-ref">4</span></li>
+        <li><span>Descrição das Funcionalidades</span><span class="page-ref">5</span></li>
+        <li><span>Fluxo Completo do Sistema</span><span class="page-ref">6</span></li>
+        <li><span>Problemas Identificados e Soluções</span><span class="page-ref">7</span></li>
+        <li><span>Conclusão</span><span class="page-ref">7</span></li>
+        <li><span>Anexos</span><span class="page-ref">8</span></li>
+      </ol>
+    </nav>
+
+    <!-- 1. INTRODUÇÃO -->
+    <section id="intro">
+      <h2>1. Introdução</h2>
+      <p>
+        O presente relatório descreve o desenvolvimento do <strong>Task Manager</strong>, uma aplicação web concebida para apoiar a gestão de tarefas, colaboradores e atribuições num contexto de projeto. A solução foi implementada com tecnologias modernas de desenvolvimento web — <strong>Node.js</strong>, <strong>Express</strong>, <strong>MongoDB</strong> (via Mongoose), <strong>HTML</strong>, <strong>CSS</strong> e <strong>JavaScript</strong> — garantindo uma arquitetura desacoplada, escalável e de fácil manutenção.
+      </p>
+      <p>
+        O sistema centraliza o ciclo de vida das tarefas: criação, acompanhamento de estados, cálculo automático de prazos, atribuição a colaboradores e visualização analítica através de um mapa de gestão. A interface apresenta um design escuro e responsivo, com navegação por quatro secções principais, replicando conceitos habitualmente associados a frameworks SPA (routing, badges dinâmicos e renderização condicional).
+      </p>
+      <p>
+        Este trabalho permitiu consolidar competências em APIs REST, modelação de dados NoSQL, middleware de validação, agregações MongoDB e comunicação assíncrona entre frontend e backend através da Fetch API.
+      </p>
+    </section>
+
+    <!-- 2. OBJETIVOS -->
+    <section id="objetivos">
+      <h2>2. Objetivos do Sistema</h2>
+      <p>O sistema tem como principais objetivos:</p>
+      <ul>
+        <li>Gerir tarefas com estados (<em>Pendente</em>, <em>Em curso</em>, <em>Concluído</em>) e datas de previsão/conclusão;</li>
+        <li>Calcular automaticamente o <strong>status</strong> de cada tarefa (<span class="badge badge-red">Atrasado</span>, <span class="badge badge-green">No prazo</span>, <span class="badge badge-orange">Com atraso</span>);</li>
+        <li>Registar e manter colaboradores com identificação por sigla única;</li>
+        <li>Atribuir tarefas a colaboradores, evitando duplicações;</li>
+        <li>Disponibilizar filtros e pesquisa avançada na listagem de tarefas;</li>
+        <li>Apresentar estatísticas visuais no mapa de gestão do projeto.</li>
+      </ul>
+    </section>
+
+    <!-- 3. ARQUITETURA -->
+    <section id="arquitetura">
+      <h2>3. Arquitetura Geral</h2>
+      <p>
+        A aplicação segue uma arquitetura <strong>cliente-servidor</strong> em três camadas, com separação clara entre apresentação, lógica de negócio e persistência de dados.
+      </p>
+
+      <div class="tech-grid">
+        <div class="tech-card"><strong>Frontend</strong><span>HTML · CSS · JavaScript (SPA-like)</span></div>
+        <div class="tech-card"><strong>Backend</strong><span>Node.js · Express · Mongoose</span></div>
+        <div class="tech-card"><strong>Base de Dados</strong><span>MongoDB (local ou Atlas)</span></div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Componente</th><th>Ficheiro / Pasta</th><th>Função</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Servidor API</td><td><code>server.js</code></td><td>Ponto de entrada, ligação MongoDB, rotas REST</td></tr>
+          <tr><td>Modelos</td><td><code>models/</code></td><td>Schemas Mongoose (Tarefa, Colaborador, Atribuição)</td></tr>
+          <tr><td>Rotas</td><td><code>routes/</code></td><td>Endpoints CRUD e estatísticas</td></tr>
+          <tr><td>Interface</td><td><code>index.html</code></td><td>UI monolítica com CSS e JS integrados</td></tr>
+          <tr><td>Seed</td><td><code>seed.js</code></td><td>População da BD com dados de exemplo</td></tr>
+        </tbody>
+      </table>
+
+      <div class="highlight-box">
+        A API corre na porta <strong>3000</strong> (<code>http://localhost:3000</code>). O frontend comunica via Fetch API com o prefixo <code>/api</code>, suportando CORS para desenvolvimento local.
+      </div>
+    </section>
+
+    <!-- 4. BASE DE DADOS -->
+    <section id="bd">
+      <h2>4. Estrutura da Base de Dados</h2>
+      <p>
+        A base de dados <strong>taskmanager</strong> (MongoDB) contém três coleções principais, com referências entre documentos e índices de unicidade.
+      </p>
+
+      <h3>4.1 Coleção <em>tarefas</em></h3>
+      <table>
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
+        <tbody>
+          <tr><td>titulo</td><td>String</td><td>Título da tarefa (obrigatório)</td></tr>
+          <tr><td>estado</td><td>Enum</td><td>Pendente · Em curso · Concluído</td></tr>
+          <tr><td>previsao</td><td>Date</td><td>Data limite prevista (obrigatória)</td></tr>
+          <tr><td>dataConlusao</td><td>Date</td><td>Data efectiva de conclusão</td></tr>
+          <tr><td>status</td><td>Enum</td><td>Atrasado · No prazo · Com atraso (calculado)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>4.2 Coleção <em>colaboradores</em></h3>
+      <table>
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
+        <tbody>
+          <tr><td>primeiroNome</td><td>String</td><td>Primeiro nome</td></tr>
+          <tr><td>ultimoNome</td><td>String</td><td>Último nome</td></tr>
+          <tr><td>sigla</td><td>String</td><td>Sigla única (máx. 5 caracteres)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>4.3 Coleção <em>atribuicoes</em></h3>
+      <table>
+        <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
+        <tbody>
+          <tr><td>tarefa</td><td>ObjectId → Tarefa</td><td>Referência à tarefa atribuída</td></tr>
+          <tr><td>colaborador</td><td>ObjectId → Colaborador</td><td>Referência ao colaborador</td></tr>
+        </tbody>
+      </table>
+
+      <div class="schema">
+tarefas ──────────────┐<br>
+                      ├── atribuicoes (tarefa + colaborador, índice único composto)<br>
+colaboradores ────────┘
+      </div>
+
+      <p>
+        O cálculo do <strong>status</strong> é efectuado automaticamente por middleware Mongoose (<code>pre('save')</code> e <code>pre('findOneAndUpdate')</code>): tarefas não concluídas com previsão ultrapassada ficam <em>Atrasadas</em>; tarefas concluídas dentro do prazo ficam <em>No prazo</em>; concluídas após a previsão ficam <em>Com atraso</em>.
+      </p>
+    </section>
+
+    <!-- 5. FUNCIONALIDADES -->
+    <section id="funcionalidades">
+      <h2>5. Descrição das Funcionalidades</h2>
+
+      <h3>5.1 Gestão de Tarefas</h3>
+      <p>
+        Permite criar, editar, eliminar e alterar o estado das tarefas. Ao marcar uma tarefa como <em>Concluído</em> (via PATCH <code>/api/tarefas/:id/estado</code>), a data de conclusão é definida automaticamente. A listagem suporta filtros por estado, status, data de conclusão e checkbox «Em aberto». Cartões de estatísticas mostram totais, tarefas em curso, concluídas e atrasadas.
+      </p>
+
+      <h3>5.2 Gestão de Colaboradores</h3>
+      <p>
+        CRUD completo de colaboradores com validação de campos obrigatórios e sigla única. A interface apresenta tabela com acções de edição e eliminação, e modal para criação/edição.
+      </p>
+
+      <h3>5.3 Atribuições</h3>
+      <p>
+        Associação de tarefas a colaboradores através de selects dinâmicos. A API utiliza <code>populate()</code> para devolver dados completos da tarefa e do colaborador. Um índice composto impede atribuições duplicadas da mesma tarefa ao mesmo colaborador.
+      </p>
+
+      <h3>5.4 Mapa de Gestão</h3>
+      <p>
+        Dashboard com barras de progresso por estado e por status (agregações MongoDB), total de tarefas e data de fim prevista do projeto (última previsão registada).
+      </p>
+
+      <h3>5.5 Endpoints da API</h3>
+      <table>
+        <thead><tr><th>Método</th><th>Endpoint</th><th>Descrição</th></tr></thead>
+        <tbody>
+          <tr><td>GET</td><td>/api/tarefas</td><td>Listar com filtros opcionais</td></tr>
+          <tr><td>GET</td><td>/api/tarefas/stats</td><td>Estatísticas para o mapa</td></tr>
+          <tr><td>PATCH</td><td>/api/tarefas/:id/estado</td><td>Alterar estado + data conclusão</td></tr>
+          <tr><td>GET/POST/PUT/DELETE</td><td>/api/colaboradores</td><td>CRUD de colaboradores</td></tr>
+          <tr><td>GET/POST/DELETE</td><td>/api/atribuicoes</td><td>Gestão de atribuições</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 6. FLUXO -->
+    <section id="fluxo">
+      <h2>6. Fluxo Completo do Sistema</h2>
+      <p>O fluxo típico de utilização da aplicação segue a sequência abaixo:</p>
+      <div class="flow">
+        <span class="flow-step">1. Iniciar MongoDB + API</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">2. Popular BD (seed)</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">3. Abrir frontend</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">4. Criar colaboradores</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">5. Criar tarefas</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">6. Atribuir tarefas</span>
+        <span class="flow-arrow">→</span>
+        <span class="flow-step">7. Acompanhar no mapa</span>
+      </div>
+      <p>
+        Durante a operação, o gestor pode filtrar tarefas atrasadas, alterar estados (com recálculo automático de status) e consultar o mapa de gestão para uma visão consolidada do progresso do projeto.
+      </p>
+    </section>
+
+    <!-- 7. PROBLEMAS -->
+    <section id="problemas">
+      <h2>7. Problemas Identificados e Soluções</h2>
+      <table>
+        <thead><tr><th>Problema</th><th>Solução implementada</th></tr></thead>
+        <tbody>
+          <tr><td>Status manual e inconsistente</td><td>Middleware Mongoose calcula status em cada save/update</td></tr>
+          <tr><td>Data de conclusão não actualizada</td><td>PATCH de estado define <code>dataConlusao</code> ao concluir</td></tr>
+          <tr><td>Atribuições duplicadas</td><td>Índice único composto (tarefa + colaborador)</td></tr>
+          <tr><td>Siglas repetidas</td><td>Validação unique no schema + tratamento erro 11000</td></tr>
+          <tr><td>Frontend desligado do backend</td><td>Fetch API com tratamento de erros e mensagens toast</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 8. CONCLUSÃO -->
+    <section id="conclusao">
+      <h2>8. Conclusão</h2>
+      <p>
+        O trabalho desenvolvido resulta numa aplicação funcional e coerente, que cobre o ciclo completo de gestão de tarefas num projeto: desde o registo de colaboradores e tarefas até à atribuição, acompanhamento de prazos e análise visual do estado global.
+      </p>
+      <p>
+        A separação entre API REST e interface web facilita a manutenção e futuras expansões — como autenticação de utilizadores, notificações ou exportação de relatórios. A utilização de Node.js e MongoDB assegura compatibilidade com ambientes cloud e boa escalabilidade para projetos de dimensão média.
+      </p>
+      <p>
+        O projeto consolidou competências essenciais de Programação Web II: modelação NoSQL, desenvolvimento de APIs, validação de dados, agregações, integração frontend-backend e construção de interfaces utilizador modernas e responsivas.
+      </p>
+    </section>
+
+    <!-- 9. ANEXOS -->
+    <section id="anexos">
+      <h2>9. Anexos</h2>
+      <p>Capturas de ecrã sugeridas para inclusão no relatório final (substituir os placeholders pelas imagens reais):</p>
+
+      <h3>Anexo A — Página de Tarefas</h3>
+      <div class="screenshot-placeholder">📸 Inserir captura: lista de tarefas com filtros e cartões de estatísticas</div>
+
+      <h3>Anexo B — Colaboradores</h3>
+      <div class="screenshot-placeholder">📸 Inserir captura: tabela de colaboradores</div>
+
+      <h3>Anexo C — Atribuições</h3>
+      <div class="screenshot-placeholder">📸 Inserir captura: tabela de atribuições com badges de estado/status</div>
+
+      <h3>Anexo D — Mapa de Gestão</h3>
+      <div class="screenshot-placeholder">📸 Inserir captura: barras de progresso por estado e status</div>
+
+      <h3>Anexo E — Instalação e execução</h3>
+      <div class="schema">
+# Instalar dependências<br>
+npm install<br><br>
+# Configurar ambiente<br>
+cp .env.example .env<br><br>
+# Iniciar servidor<br>
+npm run dev<br><br>
+# Popular base de dados<br>
+npm run seed<br><br>
+# Abrir frontend: index.html no browser
+      </div>
+
+      <h3>Repositório</h3>
+      <p>
+        Código-fonte disponível na pasta do projeto: <strong>TP2-Tomás</strong>.<br>
+        <em>(Adicionar aqui o link GitHub do repositório, se aplicável.)</em>
+      </p>
+    </section>
+
+    <footer class="footer-note">
+      Relatório do Trabalho Prático 2 — Task Manager · Tomás Silva (35335) · Programação Web II · IPCA
+    </footer>
+
+  </main>
+</div>
+</div>
+
+</body>
+</html>

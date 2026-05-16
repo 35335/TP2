@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager — Atribuições</title>
+  <link rel="stylesheet" href="/shared.css" />
+</head>
+<body>
+<div class="app">
+ 
+  <aside class="sidebar" id="sidebar"></aside>
+ 
+  <main class="main">
+    <div class="topbar">
+      <span class="topbar-title">Atribuições</span>
+      <span class="topbar-badge">⚡ API: localhost:3000</span>
+    </div>
+ 
+    <div class="content">
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h2>Atribuições</h2>
+            <p>Tarefas atribuídas a colaboradores</p>
+          </div>
+          <button class="btn btn-primary" onclick="abrirModalAtribuicao()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Atribuir Tarefa
+          </button>
+        </div>
+ 
+        <div class="table-wrap">
+          <div id="atribuicoes-body">
+            <div class="loading"><div class="spinner"></div><br>A carregar atribuições...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+ 
+<!-- Modal: Nova Atribuição -->
+<div class="modal-overlay" id="modal-nova-atribuicao">
+  <div class="modal" style="width:400px">
+    <div class="modal-head">
+      <h3>Atribuir Tarefa</h3>
+      <button class="modal-close" onclick="closeModal('nova-atribuicao')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Tarefa</label>
+        <select id="a-tarefa"><option value="">Selecionar tarefa...</option></select>
+      </div>
+      <div class="form-group full">
+        <label>Colaborador</label>
+        <select id="a-colaborador"><option value="">Selecionar colaborador...</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('nova-atribuicao')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarAtribuicao()">Atribuir</button>
+    </div>
+  </div>
+</div>
+ 
+<div id="toast"></div>
+ 
+<script src="/shared.js"></script>
+<script>
+  async function carregarAtribuicoes() {
+    document.getElementById('atribuicoes-body').innerHTML = '<div class="loading"><div class="spinner"></div><br>A carregar...</div>';
+    try {
+      const res = await fetch(`${API}/atribuicoes`);
+      const { data: atr } = await res.json();
+      if (!atr.length) {
+        document.getElementById('atribuicoes-body').innerHTML = '<div class="empty"><div class="empty-icon">🔗</div><p>Nenhuma atribuição encontrada</p></div>';
+        return;
+      }
+      document.getElementById('atribuicoes-body').innerHTML = `
+        <table>
+          <thead><tr><th>#</th><th>Tarefa</th><th>Estado</th><th>Status</th><th>Colaborador</th><th>Sigla</th><th>Ações</th></tr></thead>
+          <tbody>
+            ${atr.map((a, i) => `
+              <tr>
+                <td class="id-cell">#${String(i+1).padStart(2,'0')}</td>
+                <td>${a.tarefa?.titulo || '—'}</td>
+                <td>${badgeEstado(a.tarefa?.estado || '')}</td>
+                <td>${badgeStatus(a.tarefa?.status || '')}</td>
+                <td>${a.colaborador ? `${a.colaborador.primeiroNome} ${a.colaborador.ultimoNome}` : '—'}</td>
+                <td><span class="badge badge-concluido">${a.colaborador?.sigla || '—'}</span></td>
+                <td>
+                  <button class="btn btn-danger btn-sm" onclick="eliminarAtribuicao('${a._id}')">✕</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    } catch(e) {
+      document.getElementById('atribuicoes-body').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><p>Erro ao conectar à API.</p></div>';
+    }
+  }
+ 
+  async function abrirModalAtribuicao() {
+    const [rt, rc] = await Promise.all([
+      fetch(`${API}/tarefas`).then(r => r.json()),
+      fetch(`${API}/colaboradores`).then(r => r.json())
+    ]);
+    document.getElementById('a-tarefa').innerHTML = '<option value="">Selecionar tarefa...</option>' +
+      (rt.data || []).map(t => `<option value="${t._id}">${t.titulo}</option>`).join('');
+    document.getElementById('a-colaborador').innerHTML = '<option value="">Selecionar colaborador...</option>' +
+      (rc.data || []).map(c => `<option value="${c._id}">${c.primeiroNome} ${c.ultimoNome} (${c.sigla})</option>`).join('');
+    openModal('nova-atribuicao');
+  }
+ 
+  async function guardarAtribuicao() {
+    const tarefaId = document.getElementById('a-tarefa').value;
+    const colaboradorId = document.getElementById('a-colaborador').value;
+    if (!tarefaId || !colaboradorId) return toast('Selecione tarefa e colaborador', 'error');
+    try {
+      const res = await fetch(`${API}/atribuicoes`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ tarefaId, colaboradorId })
+      });
+      const json = await res.json();
+      if (!json.success) return toast(json.message, 'error');
+      toast('Tarefa atribuída com sucesso!');
+      closeModal('nova-atribuicao');
+      carregarAtribuicoes();
+    } catch(e) { toast('Erro ao atribuir', 'error'); }
+  }
+ 
+  async function eliminarAtribuicao(id) {
+    if (!confirm('Remover esta atribuição?')) return;
+    try {
+      await fetch(`${API}/atribuicoes/${id}`, { method: 'DELETE' });
+      toast('Atribuição removida');
+      carregarAtribuicoes();
+    } catch(e) { toast('Erro ao eliminar', 'error'); }
+  }
+ 
+  document.addEventListener('DOMContentLoaded', carregarAtribuicoes);
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager — Mapa de Gestão</title>
+  <link rel="stylesheet" href="/shared.css" />
+</head>
+<body>
+<div class="app">
+ 
+  <aside class="sidebar" id="sidebar"></aside>
+ 
+  <main class="main">
+    <div class="topbar">
+      <span class="topbar-title">Mapa de Gestão</span>
+      <span class="topbar-badge">⚡ API: localhost:3000</span>
+    </div>
+ 
+    <div class="content">
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h2>Mapa de Gestão</h2>
+            <p>Visão geral do projeto e distribuição de tarefas</p>
+          </div>
+          <button class="btn btn-secondary" onclick="carregarMapa()">↻ Atualizar</button>
+        </div>
+ 
+        <div class="mapa-grid">
+          <div class="mapa-card" id="mapa-estados">
+            <h3>Tarefas por Estado</h3>
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+          <div class="mapa-card" id="mapa-status">
+            <h3>Tarefas por Status</h3>
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+        <div class="mapa-card" style="margin-top:20px" id="mapa-projeto">
+          <h3>Info do Projeto</h3>
+          <div class="loading"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+ 
+<div id="toast"></div>
+ 
+<script src="/shared.js"></script>
+<script>
+  async function carregarMapa() {
+    ['mapa-estados','mapa-status','mapa-projeto'].forEach(id => {
+      const el = document.getElementById(id);
+      const title = el.querySelector('h3')?.textContent || '';
+      el.innerHTML = `<h3>${title}</h3><div class="loading"><div class="spinner"></div></div>`;
+    });
+ 
+    try {
+      const res = await fetch(`${API}/tarefas/stats`);
+      const { data } = await res.json();
+ 
+      const total = data.total || 1;
+      const cores = { 'Em curso': '#ffb830', 'Concluido': '#00e5a0', 'Pendente': '#6b7280' };
+      const coresStatus = { 'Atrasado': '#ff4757', 'No prazo': '#00e5a0', 'Com atraso': '#ff6b35' };
+ 
+      document.getElementById('mapa-estados').innerHTML = `
+        <h3>Tarefas por Estado</h3>
+        ${(data.porEstado || []).map(s => `
+          <div class="bar-row">
+            <span class="bar-label">${s._id}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round(s.count/total*100)}%;background:${cores[s._id]||'#6b7280'}"></div></div>
+            <span class="bar-count">${s.count}</span>
+          </div>`).join('') || '<p style="color:var(--text-muted);font-size:0.8rem">Sem dados</p>'}`;
+ 
+      document.getElementById('mapa-status').innerHTML = `
+        <h3>Tarefas por Status</h3>
+        ${(data.porStatus || []).map(s => `
+          <div class="bar-row">
+            <span class="bar-label">${s._id}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round(s.count/total*100)}%;background:${coresStatus[s._id]||'#6b7280'}"></div></div>
+            <span class="bar-count">${s.count}</span>
+          </div>`).join('') || '<p style="color:var(--text-muted);font-size:0.8rem">Sem dados</p>'}`;
+ 
+      document.getElementById('mapa-projeto').innerHTML = `
+        <h3>Info do Projeto</h3>
+        <div class="projeto-info">
+          <p>Total de tarefas</p><strong>${data.total}</strong>
+        </div>
+        <div class="projeto-info" style="margin-top:12px">
+          <p>Data de fim prevista (última previsão)</p>
+          <strong>${data.dataFimProjeto ? new Date(data.dataFimProjeto).toLocaleDateString('pt-PT') : 'Não definida'}</strong>
+        </div>`;
+    } catch(e) {
+      ['mapa-estados','mapa-status','mapa-projeto'].forEach(id => {
+        document.getElementById(id).innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><p>Erro ao conectar à API.</p></div>';
+      });
+    }
+  }
+ 
+  document.addEventListener('DOMContentLoaded', carregarMapa);
+</script>
+</body>
+</html>
